@@ -179,6 +179,9 @@ function TaskRow({ task, onEdit, onDelete }) {
 
 function App() {
   const [tasks, setTasks] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
   const [editingTask, setEditingTask] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -187,16 +190,23 @@ function App() {
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
-      setTasks(await apiRequest('/api/tasks'));
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('search', search.trim());
+      if (statusFilter) params.set('status', statusFilter);
+      if (priorityFilter) params.set('priority', priorityFilter);
+      setTasks(await apiRequest('/api/tasks?' + params.toString()));
       setError('');
     } catch (cause) {
       setError('Не удалось загрузить задачи: ' + cause.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, statusFilter, priorityFilter]);
 
-  useEffect(() => { loadTasks(); }, [loadTasks]);
+  useEffect(() => {
+    const timer = window.setTimeout(loadTasks, search ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [loadTasks, search]);
 
   const closeModal = useCallback(() => {
     setModalOpen(false);
@@ -253,6 +263,23 @@ function App() {
           <div className="mb-3">
             <h2 className="h5 mb-1" id="tasks-heading">Ваши задачи</h2>
             <p className="text-body-secondary small mb-0">Запланированное — в одном месте</p>
+          </div>
+          <div className="row g-2 mb-3" aria-label="Поиск и фильтрация задач">
+            <div className="col-12 col-md">
+              <input className="form-control" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Найти по названию" aria-label="Поиск по названию" />
+            </div>
+            <div className="col-6 col-md-auto">
+              <select className="form-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Фильтр по статусу">
+                <option value="">Все статусы</option>
+                {STATUSES.map((status) => <option key={status}>{status}</option>)}
+              </select>
+            </div>
+            <div className="col-6 col-md-auto">
+              <select className="form-select" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)} aria-label="Фильтр по приоритету">
+                <option value="">Все приоритеты</option>
+                {PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}
+              </select>
+            </div>
           </div>
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           {loading ? (
