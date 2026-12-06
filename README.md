@@ -96,7 +96,9 @@ Linux или macOS:
 
 ## Структура проекта
 
-- main.py — FastAPI-приложение, проверка данных и обработчики API.
+- main.py — FastAPI-приложение, lifespan, инициализация БД, статика
+- router.py — HTTP-слой: Pydantic-модели, маршруты, маппинг None → 404
+- repository.py — слой данных: connect(), TaskRepository (SQL, без FastAPI)
 - schema.sql — схема SQLite, применяемая при старте приложения.
 - static/index.html — корневая страница, Bootstrap и CDN-подключения React/Babel.
 - static/app.jsx — React-компоненты интерфейса и взаимодействие с API.
