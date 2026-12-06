@@ -22,6 +22,12 @@ Priority = Literal["Низкий", "Средний", "Высокий"]
 def connect() -> sqlite3.Connection:
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
+    connection.create_function(
+        "py_lower",
+        1,
+        lambda v: v.lower() if v is not None else None,
+        deterministic=True,
+    )
     return connection
 
 
@@ -78,8 +84,8 @@ def list_tasks(
         conditions.append("priority = ?")
         values.append(priority)
     if search and search.strip():
-        conditions.append("title LIKE ? ESCAPE '\\'")
-        escaped = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append("py_lower(title) LIKE ? ESCAPE '\\'")
+        escaped = search.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         values.append(f"%{escaped}%")
     where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
     with closing(connect()) as connection, connection:
