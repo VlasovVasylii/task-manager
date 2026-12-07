@@ -31,27 +31,32 @@ class TaskRepository:
         priority: str | None = None,
         search: str | None = None,
     ) -> list[dict]:
-        conditions, values = [], []
-        if status:
-            conditions.append("status = ?")
-            values.append(status)
-        if priority:
-            conditions.append("priority = ?")
-            values.append(priority)
+        search_param: str | None = None
         if search and search.strip():
-            conditions.append("py_lower(title) LIKE ? ESCAPE '\\'")
             escaped = (
                 search.strip().lower()
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_")
             )
-            values.append(f"%{escaped}%")
+            search_param = f"%{escaped}%"
 
-        where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
-        sql = f"SELECT * FROM tasks{where} ORDER BY created_at DESC, id DESC"
+        sql = """
+            SELECT *
+            FROM tasks
+            WHERE (:status   IS NULL OR status      = :status)
+              AND (:priority IS NULL OR priority    = :priority)
+              AND (:search   IS NULL OR py_lower(title) LIKE :search ESCAPE '\\')
+            ORDER BY created_at DESC, id DESC
+        """
+
+        params = {
+            "status": status or None,
+            "priority": priority or None,
+            "search": search_param,
+        }
         with closing(connect()) as connection:
-            rows = connection.execute(sql, values).fetchall()
+            rows = connection.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
     def get_by_id(self, task_id: int) -> dict | None:
